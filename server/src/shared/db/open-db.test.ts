@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createTempDatabase } from '../../../test/support/temp-database.ts'
 import { migrate } from './migrate.ts'
-import { openDb } from './open-db.ts'
+import { DEFAULT_DATABASE_PATH, openDb } from './open-db.ts'
 import { users } from './schema.ts'
 
 /* Every test here opens its own database, so cleanup is per-test rather than
@@ -59,27 +59,21 @@ describe('openDb', () => {
     expect(db.$client.pragma('busy_timeout', { simple: true })).toBe(5000)
   })
 
-  /* `resetModules` and a dynamic import, because the configuration is parsed
-     once at import and `stubEnv` alone would arrive too late to be seen. That
-     is as much the behaviour under test as the path is: the environment is read
-     at boot, not per call, so a variable cannot change under a running process.
-
-     What the fallback *is* — and that exactly one copy of it exists — belongs to
-     `shared/config/env.test.ts`. This asserts the wiring: no argument means the
-     configured path. */
-  it('opens the configured DATABASE_PATH when called with no argument', async () => {
+  it('reads DATABASE_PATH when called with no argument', () => {
     const temp = createTempDatabase()
     vi.stubEnv('DATABASE_PATH', temp.path)
-    vi.resetModules()
 
-    const { openDb: openConfiguredDb } = await import('./open-db.ts')
-    const db = openConfiguredDb()
+    const db = openDb()
     cleanups.push(() => {
       db.$client.close()
       temp.remove()
     })
 
     expect(existsSync(temp.path)).toBe(true)
+  })
+
+  it('falls back to the path the container mounts its volume at', () => {
+    expect(DEFAULT_DATABASE_PATH).toBe('/data/presight.sqlite')
   })
 })
 

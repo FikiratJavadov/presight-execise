@@ -2,21 +2,19 @@ import { mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
-import { env } from '../config/env.ts'
 import * as schema from './schema.ts'
+
+/* Where the container mounts its named volume. The database is the one piece of
+   state that has to survive `docker compose down`, so it lives outside the
+   image rather than beside the code. */
+export const DEFAULT_DATABASE_PATH = '/data/presight.sqlite'
 
 export type Db = ReturnType<typeof openDb>
 
 /* The only place a connection is opened. Everything downstream — the server,
    the seed, and the test harness — goes through it, so the pragmas below cannot
-   be set on one path and forgotten on another.
-
-   The default is `env.DATABASE_PATH` rather than a constant of its own: this
-   file used to carry `/data/presight.sqlite` while `package.json` carried
-   `../data/presight.sqlite`, and both were right for their own context, which
-   is what made it a trap. The path now has exactly one default, in
-   `shared/config/env.ts`, and the tests that need a temp file pass one. */
-export const openDb = (path = env.DATABASE_PATH) => {
+   be set on one path and forgotten on another. */
+export const openDb = (path = process.env.DATABASE_PATH ?? DEFAULT_DATABASE_PATH) => {
   const file = resolve(path)
   /* The seed runs before the server on a first boot, against a volume that is
      an empty directory or nothing at all. */
