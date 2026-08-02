@@ -130,6 +130,8 @@ Four on the client (`user`, `facet-filter`, `search`, `sort`) and three on the s
 
 `feature/*/api/` means the fetch layer on the client and the Express handlers on the server. There are no route handlers or server actions in the Next.js sense; the reference this layout is drawn from is translated, not adopted.
 
+**There is no `stores/`, and its absence is a decision rather than a gap.** The reference layout gives every feature one, for Zustand. This client has no store because the [shared URL](#shared-url) already holds the whole view — search text, sort, and both selections — and a store beside it would be a second source of truth for the same five values, disagreeing with the address bar the moment one of them was written to only one place. What is left over is ephemeral and local: the [search draft](#search-draft) and the drawer's open/closed lifetime, both `useState` in the component that owns them. Server state is the query cache, which is not view state. Adding `stores/` is therefore a change to the URL invariant first and a folder second.
+
 ## Conventions
 
 - **pnpm everywhere**, no exceptions.
