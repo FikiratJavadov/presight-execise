@@ -1,6 +1,5 @@
 import { DEFAULT_USER_COUNT } from './feature/user/db/seed-dataset.ts'
 import { seedDirectory } from './feature/user/db/seed-directory.ts'
-import { env } from './shared/config/env.ts'
 import { openDb } from './shared/db/open-db.ts'
 
 /* `pnpm seed`, and the command the container entrypoint runs before the server
@@ -18,14 +17,22 @@ import { openDb } from './shared/db/open-db.ts'
    process, and the only thing worth testing about *this* file is the exit
    code. */
 
+const parseUserCount = (raw: string | undefined): number => {
+  if (raw === undefined) return DEFAULT_USER_COUNT
+
+  const userCount = Number(raw)
+  /* A garbage count is a failed seed, not a silent correction: seeding zero
+     users and exiting 0 would hand the server an empty directory and log
+     success while doing it. */
+  if (!Number.isInteger(userCount) || userCount < 1) {
+    throw new Error(`SEED_USER_COUNT must be a positive integer — got '${raw}'`)
+  }
+
+  return userCount
+}
+
 try {
-  /* The fallback is the dataset's, not the environment's, which is why
-     `SEED_USER_COUNT` is optional in the schema rather than defaulted there:
-     `shared/config/` may not import a feature to reach `DEFAULT_USER_COUNT`,
-     and copying the number would be exactly the duplicate default that module
-     exists to prevent. A garbage count never reaches this line — the config
-     module rejected it at import. */
-  const userCount = env.SEED_USER_COUNT ?? DEFAULT_USER_COUNT
+  const userCount = parseUserCount(process.env.SEED_USER_COUNT)
   const db = openDb()
 
   const summary = seedDirectory(db, { userCount })

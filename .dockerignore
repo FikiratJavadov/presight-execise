@@ -18,13 +18,9 @@ node_modules
 *.sqlite-*
 data
 
-# `**/`, because these live in `server/` rather than at the root and an
-# unprefixed pattern here matches the context root only — `.env` alone would
-# have let a developer's local one into the build context. The negation keeps
-# `.env.example` copyable, which is what makes it worth committing.
-**/.env
-**/.env.*
-!**/.env.example
+.env
+.env.*
+!.env.example
 
 **/*.md
 docs
