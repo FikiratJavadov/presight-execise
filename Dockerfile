@@ -47,9 +47,12 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 # on top of `--prod`, because the two prune different things. `--prod` drops
 # devDependencies; the filter drops the client, whose dependencies Vite has
 # already bundled into `client/dist` and which therefore has no runtime graph
-# in this image at all. Without it react, axios and tailwind ship for nothing —
-# and `vite` itself lands in the image, pulled in as an auto-installed peer of
-# `@tailwindcss/vite`, which is a client *dependency* rather than a dev one.
+# in this image at all. Without it react and axios ship for nothing: they are
+# genuine runtime dependencies of a bundle this image serves as static files,
+# so `--prod` has no grounds to prune them and only the filter can. The client's
+# build toolchain is not the filter's job — `tailwindcss`, `@tailwindcss/vite`
+# and the `vite` peer they pull in are devDependencies, which `--prod` already
+# drops on its own.
 #
 # All three manifests are still copied: `--frozen-lockfile` verifies the
 # lockfile against every workspace manifest, filtered install or not.
