@@ -29,13 +29,31 @@ Node 24 (`.nvmrc`) and pnpm 11.
 
 ```sh
 pnpm install
+cp server/.env.example server/.env   # gitignored; the copy is not optional
 pnpm seed   # writes data/presight.sqlite — 25,000 users, ~4s
 pnpm dev    # API on :3000, client on :5173
 ```
 
 Then open **http://localhost:5173**. Vite proxies `/api` to the API, so the client's base URL is the literal string `/api` here too and no code branches on the environment.
 
-`pnpm seed` truncates and rewrites: run it as often as you like, and you get the identical directory back rather than a second copy of it. `SEED_USER_COUNT` overrides the 25,000, and `DATABASE_PATH` overrides where the file goes.
+The copy is not optional because the built-in default for `DATABASE_PATH` is `/data/presight.sqlite` — the path the container mounts its volume at, and a permission error on a host rather than a fallback. Skip it and `pnpm seed` says so.
+
+`pnpm seed` truncates and rewrites: run it as often as you like, and you get the identical directory back rather than a second copy of it.
+
+## The environment
+
+| Variable | Default | Read by |
+| --- | --- | --- |
+| `PORT` | `3000` | The API. Vite's dev proxy targets `:3000` literally, so moving this means moving that too. |
+| `DATABASE_PATH` | `/data/presight.sqlite` | Everything that opens the database. `server/.env` points it at `../data/` for a host run. |
+| `SEED_USER_COUNT` | 25,000 | `pnpm seed`, and the container's first boot. |
+| `SEED_ON_BOOT` | `auto` | `docker/entrypoint.sh` only — set it in `docker-compose.yml`, never in `.env`. |
+
+The first three are parsed once at boot by `server/src/shared/config/env.ts`: one Zod schema, one default apiece, and a rejected value is a failed boot that names the variable and echoes what it got — never a silent correction. `SEED_ON_BOOT` stays in the shell because the seed decision has to be made *before anything opens the database*, and it follows the same rule.
+
+`server/.env.example` is committed and is the list of what exists; `server/.env` is yours and is gitignored. Env files sit in the workspace that reads them, so the client keeps Vite's own cascade in `client/`.
+
+A real environment variable always beats the file — Node's `--env-file` never overwrites one that is already set. That is why `docker-compose.yml`'s `environment:` block wins in the container, which never sees the file anyway: `.dockerignore` keeps it out of the build context.
 
 ## Smoke it by hand — five checks
 
